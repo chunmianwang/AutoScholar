@@ -1,0 +1,378 @@
+# AutoScholar 配置文件示例
+# 复制为 config.yaml 并填写你的配置
+#
+# API 配置继承规则：
+#   llm 块 = 全局默认（所有阶段共用）
+#   每个阶段块内的 api: 子块 = 只覆盖需要改的字段
+#   未填写的字段自动继承全局 llm 配置
+#
+# 优先级（高 → 低）：阶段 api 块 > 全局 llm 块 > 内置默认值
+
+# ── 全局 LLM 配置（所有阶段的默认值） ────────────────────────────────────────
+llm:
+  provider: anthropic                  # 当前支持：anthropic
+  api_key: "${ANTHROPIC_API_KEY}"      # 推荐用环境变量；也可直接写 key
+  base_url: ""                         # 留空=官方地址；填写则走自定义 endpoint
+                                       # 示例：http://my-proxy.com/v1
+  model: claude-sonnet-4-6             # 全局默认模型（所有未覆盖的阶段都用这个）
+  max_tokens: 8192                     # 全局默认最大输出 token 数
+
+# ── 阶段1：文献调研 ───────────────────────────────────────────────────────────
+literature:
+  # 干预配置（可选，启用后用户可在运行时干预）
+  # intervention:
+  #   enabled: true                     # 是否启用干预
+  #   auto_continue_threshold: 0.8      # 自动继续阈值
+  #   points:
+  #     - name: "generate"              # 步骤名称
+  #       enabled: true
+  #       allow_skip: false             # 允许跳过
+  #       allow_regenerate: true        # 允许重新生成
+  #       allow_edit: true              # 允许编辑
+  #     - name: "review"
+  #       enabled: true
+  #       allow_skip: true
+  #       allow_regenerate: true
+  #       allow_edit: true
+
+  # 讨论协会配置（可选，启用后该阶段将使用多角色讨论机制）
+  # discussion:
+  #   enabled: true                    # 启用讨论
+  #   max_rounds: 3
+  #   roles:
+  #     - name: "领域专家"
+  #       type: proposer
+  #       description: "你是该领域的资深专家"
+  #     - name: "审阅者"
+  #       type: reviewer
+
+  # 多模型配置（可选，启用后多模型将共同探讨）
+  # multi_model:
+  #   enabled: true
+  #   max_discussion_rounds: 2
+  #   enable_decision_maker: true
+  #   models:
+  #     - name: "Claude-Sonnet"
+  #       provider: anthropic
+  #       model: claude-sonnet-4-6
+  #       api_key: "${ANTHROPIC_API_KEY}"
+  #       weight: 1.0
+  #     - name: "GPT-4"
+  #       provider: openai
+  #       model: gpt-4
+  #       api_key: "${OPENAI_API_KEY}"
+  #       weight: 1.0
+  #     - name: "Gemini-Pro"
+  #       provider: google
+  #       model: gemini-pro
+  #       api_key: "${GOOGLE_API_KEY}"
+  #       weight: 0.8
+
+  # 质量检查配置（可选）
+  # quality_check:
+  #   enabled: true
+  #   check_terminology: true          # 检查术语专业性
+  #   check_conciseness: true          # 检查用词简洁性
+  #   check_accuracy: true             # 检查准确性
+  #   min_score: 0.7
+
+  sources:
+    semantic_scholar:
+      enabled: true
+      api_key: ""
+      max_results: 30
+    arxiv:
+      enabled: true
+      max_results: 20
+  local_pdf_dir: "01_literature/input"
+  max_tokens_per_paper: 4000
+
+# ── 阶段2：实验设计 ───────────────────────────────────────────────────────────
+experiment_design:
+  # 讨论协会配置（可选）
+  # discussion:
+  #   enabled: true
+  #   roles:
+  #     - name: "方法论专家"
+  #       type: proposer
+  #     - name: "挑战者"
+  #       type: challenger
+
+  # 多模型配置（可选）
+  # multi_model:
+  #   enabled: true
+  #   enable_decision_maker: true
+
+  # 质量检查配置
+  # quality_check:
+  #   enabled: true
+  #   check_feasibility: true          # 检查实验可行性
+  #   min_score: 0.8
+
+  feasibility_check: true              # 是否检查实验可行性
+
+  # api 子块：推理复杂，用 Opus
+  api:
+    model: claude-opus-4-6
+    max_tokens: 8192
+
+  num_proposals: 3
+  require_user_approval: true
+
+# ── 阶段3：数据分析 ───────────────────────────────────────────────────────────
+analysis:
+  # 讨论协会配置（可选）
+  # discussion:
+  #   enabled: true
+
+  # 多模型配置（可选）
+  # multi_model:
+  #   enabled: true
+
+  # 质量检查配置
+  # quality_check:
+  #   enabled: true
+
+  execution_timeout: 300
+  figure_formats: ["png", "pdf"]
+  figure_dpi: 300
+  auto_select_figure_type: true
+
+# ── 阶段4：论文写作 ───────────────────────────────────────────────────────────
+writing:
+  # 讨论协会配置（可选）
+  # discussion:
+  #   enabled: true
+
+  # 多模型配置（可选，启用后多模型讨论写作方案）
+  # multi_model:
+  #   enabled: true
+  #   enable_decision_maker: true
+  #   models:
+  #     - name: "Claude-Opus"
+  #       provider: anthropic
+  #       model: claude-opus-4-6
+  #     - name: "GPT-4"
+  #       provider: openai
+  #       model: gpt-4
+
+  # 模板配置（可选，启用后参考模板进行写作）
+  # template:
+  #   enabled: true
+  #   template_dir: "templates"        # 模板目录
+  #   templates:                       # 使用的模板文件列表
+  #     - "template_paper_nature.md"
+  #     - "template_paper_cvpr.md"
+  #   max_template_tokens: 8000        # 模板最大 token 数
+
+  # 质量检查配置（非常重要）
+  # quality_check:
+  #   enabled: true
+  #   check_terminology: true          # 检查术语专业性
+  #   check_conciseness: true          # 检查用词简洁性
+  #   check_accuracy: true             # 检查准确性
+  #   check_structure: true            # 检查论文结构
+  #   check_logic: true                # 检查逻辑连贯性
+  #   min_score: 0.75
+
+  # api 子块
+  api:
+    model: claude-opus-4-6
+    max_tokens: 8192
+
+  output_format: both
+  sections:
+    - abstract
+    - introduction
+    - related_work
+    - method
+    - experiments
+    - conclusion
+  style_hint: ""
+  latex_template: acl
+
+# ── 阶段5：审稿与修订 ───────────────────────────────────────────────────────────
+review:
+  # 讨论协会配置（可选）
+  # discussion:
+  #   enabled: true
+
+  # 多模型配置（可选）
+  # multi_model:
+  #   enabled: true
+
+  # 质量检查配置
+  # quality_check:
+  #   enabled: true
+
+  api:
+    model: claude-opus-4-6
+    max_tokens: 6000
+
+  num_reviewers: 3
+  review_aspects:
+    - methodology
+    - clarity
+    - novelty
+    - reproducibility
+  auto_revise: true
+
+# ── 工作区配置 ────────────────────────────────────────────────────────────────
+workspace:
+  base_dir: "./workspace"
+  git_enabled: true
+  log_level: info
+
+# ════════════════════════════════════════════════════════════════════════════════
+# 讨论协会 (Discussion Association) 使用示例
+# ════════════════════════════════════════════════════════════════════════════════
+#
+# 讨论协会是一种多角色讨论机制，包含以下角色类型：
+#   - proposer   (提出者): 生成初始方案/观点
+#   - reviewer   (审阅者): 审查并给出反馈
+#   - challenger (挑战者): 专门找问题/漏洞
+#   - synthesizer (综合者): 整合反馈，形成共识
+#
+# 启用示例（实验设计阶段）：
+#   experiment_design:
+#     discussion:
+#       enabled: true
+#       max_rounds: 3
+#       roles:
+#         - name: "方法论专家"
+#           type: proposer
+#           description: "你精通研究方法论"
+#         - name: "统计学家"
+#           type: proposer
+#         - name: "审稿人A"
+#           type: reviewer
+#         - name: "挑战者"
+#           type: challenger
+
+# ════════════════════════════════════════════════════════════════════════════════
+# 多模型讨论 (Multi-Model Discussion) 使用示例
+# ════════════════════════════════════════════════════════════════════════════════
+#
+# 多模型讨论机制：
+#   1. 多个模型并行回答同一问题
+#   2. 交叉审阅：每个模型审阅其他模型的输出
+#   3. 决策者：综合所有意见，生成最终决策
+#   4. 质量检查：术语、结构、逻辑等
+#
+# 启用示例（写作阶段）：
+#   writing:
+#     multi_model:
+#       enabled: true
+#       max_discussion_rounds: 2
+#       enable_decision_maker: true
+#       decision_model: "Claude-Opus"  # 决策者使用哪个模型
+#       consensus_threshold: 0.7
+#       models:
+#         - name: "Claude-Opus"
+#           provider: anthropic
+#           model: claude-opus-4-6
+#           api_key: "${ANTHROPIC_API_KEY}"
+#           weight: 1.0
+#         - name: "GPT-4"
+#           provider: openai
+#           model: gpt-4
+#           api_key: "${OPENAI_API_KEY}"
+#           weight: 1.0
+#         - name: "Gemini-Pro"
+#           provider: google
+#           model: gemini-pro
+#           api_key: "${GOOGLE_API_KEY}"
+#           weight: 0.8
+
+# ════════════════════════════════════════════════════════════════════════════════
+# 模板参考 (Template Reference) 使用示例
+# ════════════════════════════════════════════════════════════════════════════════
+#
+# 模板参考机制：
+#   1. 在 templates/ 目录下放置参考论文模板
+#   2. 配置中使用哪些模板
+#   3. 写作时 AI 会参考模板的结构、逻辑、用词
+#
+# 使用方法：
+#   1. 创建 templates/ 目录
+#   2. 放入参考论文（Markdown 格式）
+#   3. 在配置中启用并指定模板
+#
+#   writing:
+#     template:
+#       enabled: true
+#       template_dir: "templates"
+#       templates:
+#         - "sample_nature.md"
+#         - "sample_cvpr.md"
+#       max_template_tokens: 8000
+
+# ════════════════════════════════════════════════════════════════════════════════
+# 质量检查 (Quality Check) 使用示例
+# ════════════════════════════════════════════════════════════════════════════════
+#
+# 质量检查会在每个阶段完成后自动运行：
+#   - terminology: 检查术语专业性
+#   - conciseness: 检查用词简洁性
+#   - accuracy: 检查内容准确性
+#   - feasibility: 检查实验可行性（实验设计阶段）
+#   - structure: 检查论文结构（写作阶段）
+#   - logic: 检查逻辑连贯性
+#
+# 启用示例：
+#   writing:
+#     quality_check:
+#       enabled: true
+#       check_terminology: true
+#       check_conciseness: true
+#       check_structure: true
+#       check_logic: true
+#       min_score: 0.75
+
+# ════════════════════════════════════════════════════════════════════════════════
+# 完整配置示例（所有功能启用）
+# ════════════════════════════════════════════════════════════════════════════════
+#
+# 以下是一个完整的配置示例，展示了所有功能的启用方式：
+#
+# writing:
+#   # 多模型讨论
+#   multi_model:
+#     enabled: true
+#     enable_decision_maker: true
+#     decision_model: "Claude-Opus"
+#     models:
+#       - name: "Claude-Opus"
+#         provider: anthropic
+#         model: claude-opus-4-6
+#       - name: "GPT-4"
+#         provider: openai
+#         model: gpt-4
+#
+#   # 模板参考
+#   template:
+#     enabled: true
+#     template_dir: "templates"
+#     templates:
+#       - "sample_cvpr.md"
+#       - "sample_iclr.md"
+#
+#   # 质量检查
+#   quality_check:
+#     enabled: true
+#     check_terminology: true
+#     check_conciseness: true
+#     check_structure: true
+#     check_logic: true
+#     min_score: 0.75
+#
+#   # 讨论协会（可与多模型讨论同时启用）
+#   discussion:
+#     enabled: true
+#     roles:
+#       - name: "学术写作专家"
+#         type: proposer
+#       - name: "审稿人"
+#         type: reviewer
+#       - name: "综合者"
+#         type: synthesizer
